@@ -2,7 +2,7 @@
 
 给 [DeepSeek Harness](https://deepseek-harness.github.io/deepseek-harness/)（dsh）用的**跑团 / DM 工具插件**：中立随机裁决、世界书、状态追踪、按会话隔离的战役配置，以及 PNG 故事书（SillyTavern 角色卡）导入 —— 选一张卡就能开团。
 
-当前版本 **1.27.0** · MIT · 仓库 <https://github.com/SiriusWJ/dsh-rp-tools>
+当前版本 **1.38.0** · MIT · 仓库 <https://github.com/SiriusWJ/dsh-rp-tools>
 
 ---
 
@@ -24,9 +24,9 @@
 - **不进入非 dm 会话**：工具与注入都在 `dm` 预设的 agent 作用域注册，换一个预设就完全看不到本插件。
 - **不做 ST 式正则表**：`{{user}}` 这类按 dsh 原生「宿主变量」实现，不执行用户正则。
 
-**环境**：dsh 0.2.1-rc.2 及以上（0.2.x 系列；包内 `engines.dsh` 为 `^0.2.1-rc.2`），桌面版的 profile 名是 `desktop`。插件本身零运行时依赖。
+**环境**：dsh **0.2.1-rc.2+**（0.2.x 系列）与 **0.3.0-rc.1**（0.3.x 系列）；包内 `engines.dsh` 为 `^0.2.1-rc.2 || ^0.3.0-rc.1`，已在 0.3.0-rc.1 上跑通全套测试（smoke-dm / smoke-client / smoke-card）。桌面版的 profile 名是 `desktop`。插件本身零运行时依赖。
 
-**0.2.x 适配**：DM 预设随插件包声明（`cordis.patch.yml` 里的 `preset-dm` 行），**装插件即装预设**，不再需要 `~/.dsh/.agent-presets/` 目录。
+**版本适配**：0.2.x 的 DM 预设随插件包声明（`cordis.patch.yml` 里的 `preset-dm` 行），**装插件即装预设**；0.3.x 沿用同一份 bundle patch（session 包拆分与投影服务迁移不影响本插件使用的接口）。
 
 ## 安装
 

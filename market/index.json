@@ -36,7 +36,7 @@
       },
       "versions": [
         {
-          "version": "1.37.0",
+          "version": "1.38.0",
           "publishTimestamp": 1792949775,
           "source": {
             "type": "git",
@@ -44,7 +44,7 @@
             "commit": "7a9297cfb9d5e4e03d484463ead317ea8fe143bd"
           },
           "engines": {
-            "dsh": "^0.2.1-rc.2"
+            "dsh": "^0.2.1-rc.2 || ^0.3.0-rc.1"
           }
         }
       ]
