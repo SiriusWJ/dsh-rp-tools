@@ -20,11 +20,29 @@
 // PTC 模式的保留传输工具，不允许出现在 restrict 里（宿主会直接报错）。
 const TRANSPORT_TOOL = 'run_code'
 
-/** 全部宿主全局工具名（排除传输工具）。deny 语义 = 这些在 DM 会话里全部不可见。 */
+/**
+ * 全部宿主全局工具名（排除传输工具）。deny 语义 = 这些在 DM 会话里全部不可见。
+ *
+ * 为什么写三套取法：`ctx.tools` 的「列出工具名」API 跨版本变过 ——
+ *   0.2.x：`schemas()` 返回工具 schema（`{name,…}`）；
+ *   0.3.0：`schemas()` 被移除，改为 `names(scope?)`（返回 `{ restrictable, known }`）
+ *          与 `getAll(scope?)`（返回工具定义）。**直接调 schemas() 会在 0.3.0 里抛
+ *          TypeError → dm-filter 加载失败 → 整个 dm 预设显示「加载失败」**（真机踩过）。
+ * 这里按可用性依次取，取不到就返回空名单（= 不限制，而不是崩掉预设）。
+ */
 function deniedGlobalTools(ctx) {
-  return ctx.tools
-    .schemas()
-    .map((tool) => tool.name)
+  const tools = ctx.tools
+  let names = []
+  if (typeof tools.schemas === 'function') {
+    names = tools.schemas().map((tool) => tool.name)
+  } else if (typeof tools.names === 'function') {
+    // 无参 = unscoped 视图，返回的 restrictable 就是全局（inherited）层工具名
+    const snapshot = tools.names()
+    names = [...(snapshot?.restrictable ?? snapshot?.known ?? [])]
+  } else if (typeof tools.getAll === 'function') {
+    names = tools.getAll().map((tool) => tool.name)
+  }
+  return names
     .filter((name) => name !== TRANSPORT_TOOL)
     .sort()
 }
