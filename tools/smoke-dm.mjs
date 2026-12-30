@@ -5,6 +5,7 @@
 //    早期版本直接写 ~/.dsh/data/dsh-rp-tools/，测试记录会混进真实会话登记表，
 //    清理时极易误删真实会话 —— 别再改回去。
 import crypto from 'node:crypto';
+import { isDeepStrictEqual } from 'node:util';
 import { mkdtempSync, rmSync, readFileSync, existsSync, mkdirSync, writeFileSync, readdirSync, renameSync } from 'node:fs';
 import { zstdCompressSync, zstdDecompressSync } from 'node:zlib';
 import { createRequire } from 'node:module';
@@ -107,7 +108,7 @@ const mkAssembly = (sections, sessionId) => {
   const variables = {};
   for (const [name, provider] of promptVars) variables[name] = provider(context);
   return {
-    sections: sections ?? [...promptSections.values()].map((s) => ({ name: s.name, text: s.text })),
+    sections: sections ?? [...promptSections.values()].map(({ name, order, text }) => ({ name, order, text })),
     contexts: [...promptContexts.values()].map((c) => ({ name: c.name, text: c.text })),
     tools: [],
     variables,
@@ -1662,6 +1663,16 @@ if (onSessionCreated) {
     return undefined;
   };
   if (onAssemble) {
+    // 新会话首条 system/message 会原样记录段序；undefined 会被宿主的无损 JSON 校验拒绝。
+    const fresh = mkAssembly(null, crypto.randomUUID());
+    const first = await onAssemble(fresh, fresh.context, nextOf(fresh));
+    const sources = first.sections.map(({ name, order }) => ({ name, order }));
+    check('新会话系统消息来源可无损 JSON 往返', isDeepStrictEqual(sources, JSON.parse(JSON.stringify(sources))), true);
+    check('空白战役首轮保留常驻段序', sources.find((s) => s.name === 'rp:standing')?.order, 210);
+    const missing = mkAssembly([], crypto.randomUUID());
+    const inserted = await onAssemble(missing, missing.context, nextOf(missing));
+    check('补建常驻段时也要给段序', inserted.sections.find((s) => s.name === 'rp:standing')?.order, 210);
+
     const SID = crypto.randomUUID();
     const SID2 = crypto.randomUUID();
     // 注入按**装配上下文里的 agent** 定位会话；这里让 agent 指向 SID，模拟真实装配。
@@ -1674,16 +1685,17 @@ if (onSessionCreated) {
       tables: [{ name: '遭遇表', dice: '1d6', entries: ['狼群'] }],
     });
 
-    // 模拟宿主装配：初始 assembly 里只有我们注册的那段占位短文案
-    // 模拟宿主装配：初始 assembly 里只有我们注册的那段占位短文案
+    // 已有战役替换文本时，宿主或其它插件设置的段序和元数据应保留。
     const assembly = mkAssembly([
-      { name: 'rp:standing', text: sec.text },
+      { name: 'rp:standing', order: 215, text: sec.text, replacement: '世界设定已变更' },
       { name: 'other', text: 'x' },
     ], SID);
     const base = nextOf(assembly);
     const out = await onAssemble(assembly, assembly.context, base);
     const mine = (out?.sections ?? []).find((s) => s?.name === 'rp:standing');
     check('注入后 rp:standing 段仍在', Boolean(mine), true);
+    check('保留宿主调整后的段序', mine?.order, 215);
+    check('保留常驻段替换说明', mine?.replacement, '世界设定已变更');
     check('世界设定真的进了系统提示词', mine?.text?.includes('诸神陨落后的第三百年'), true);
     check('战役名进了系统提示词', mine?.text?.includes('灰烬纪元'), true);
     check('角色卡进了系统提示词', mine?.text?.includes('凯尔'), true);
