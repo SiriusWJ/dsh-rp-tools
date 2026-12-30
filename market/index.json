@@ -36,12 +36,12 @@
       },
       "versions": [
         {
-          "version": "1.39.0",
-          "publishTimestamp": 1798130855,
+          "version": "1.39.1",
+          "publishTimestamp": 1798639893,
           "source": {
             "type": "git",
             "url": "https://github.com/SiriusWJ/dsh-rp-tools",
-            "commit": "7709176dc8ea1475292fdc11dbeff74ec53e13e2"
+            "commit": "051bf0b5e869c957c23e106054f34b3f34668c5e"
           },
           "engines": {
             "dsh": "^0.2.1-rc.2 || ^0.3.0-rc.1 || ^0.4.0-alpha.1"
